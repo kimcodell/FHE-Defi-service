@@ -1,21 +1,25 @@
 import { sepolia } from "wagmi/chains";
 import { useConnect, useConnection, useConnectors, useSwitchChain } from "wagmi";
 
-import { ActionsCard } from "./components/ActionsCard";
+import { LendingWorkspace } from "./components/LendingWorkspace";
 import { ActivityCard } from "./components/ActivityCard";
 import { useActivityLog } from "./hooks/useActivityLog";
 import { Header } from "./components/Header";
 import { LiquidationCheckCard } from "./components/LiquidationCheckCard";
 import { OraclePage } from "./components/OraclePage";
-import { PositionCard } from "./components/PositionCard";
-import { getAddresses } from "./contracts";
-import { usePosition } from "./hooks/usePosition";
+import { getAddresses, type ContractAddresses } from "./contracts";
+import { usePosition, type Position } from "./hooks/usePosition";
 import { Icon, TokenDot } from "./components/Icon";
 import { addressUrl } from "./lib/explorer";
 import { useRoute } from "./lib/route";
 import { hasBrowserWallet } from "./lib/wallet";
 
 export default function App() {
+  const { chainId, address } = useConnection();
+  return <AppForAccount key={String(chainId) + ":" + (address ?? "")} />;
+}
+
+function AppForAccount() {
   const { isConnected, chainId, address } = useConnection();
   const addresses = getAddresses(chainId);
   const position = usePosition(addresses);
@@ -38,33 +42,7 @@ export default function App() {
             <code>npx hardhat frontend:export --network sepolia</code>를 실행하면 이 화면이 열립니다.
           </Notice>
         ) : (
-          <>
-            <div className="grid">
-              <PositionCard position={position} />
-              <ActionsCard position={position} onActivity={activityLog.add} />
-            </div>
-            <LiquidationCheckCard position={position} onActivity={activityLog.add} />
-            <ActivityCard activities={activityLog.activities} onClear={activityLog.clear} />
-            <section className="contracts">
-              <span className="muted small">컨트랙트 (Etherscan)</span>
-              {(
-                [
-                  ["대출 풀", addresses.PrivateLendingPool],
-                  ["mETH 토큰", addresses.MockETH],
-                  ["mUSDC 토큰", addresses.MockUSDC],
-                  ["가격 오라클", addresses.MockPriceOracle],
-                ] as const
-              ).map(
-                ([label, addr]) =>
-                  addr && (
-                    <a key={label} className="pill" href={addressUrl(addr)} target="_blank" rel="noreferrer">
-                      {label} <Icon name="external" size={12} />
-                    </a>
-                  ),
-              )}
-              <span className="muted small">토큰 페이지에서도 누가 얼마를 가졌는지는 보이지 않아요</span>
-            </section>
-          </>
+          <AccountDashboard addresses={addresses} position={position} activityLog={activityLog} />
         )}
       </main>
       <footer className="muted small">
@@ -72,6 +50,43 @@ export default function App() {
         가격은 데모용 모의 오라클
       </footer>
     </div>
+  );
+}
+
+function AccountDashboard({ addresses, position, activityLog }: {
+  addresses: ContractAddresses;
+  position: Position;
+  activityLog: ReturnType<typeof useActivityLog>;
+}) {
+
+  return (
+    <>
+      <LendingWorkspace position={position} onActivity={activityLog.add} />
+      <ActivityCard activities={activityLog.activities} onClear={activityLog.clear} />
+      <details className="lend-disclosure">
+        <summary>데모 도구 및 컨트랙트</summary>
+        <LiquidationCheckCard position={position} onActivity={activityLog.add} />
+        <section className="contracts">
+        <span className="muted small">컨트랙트 (Etherscan)</span>
+        {(
+          [
+            ["대출 풀", addresses.PrivateLendingPool],
+            ["mETH 토큰", addresses.MockETH],
+            ["mUSDC 토큰", addresses.MockUSDC],
+            ["가격 오라클", addresses.MockPriceOracle],
+          ] as const
+        ).map(
+          ([label, addr]) =>
+            addr && (
+              <a key={label} className="pill" href={addressUrl(addr)} target="_blank" rel="noreferrer">
+                {label} <Icon name="external" size={12} />
+              </a>
+            ),
+        )}
+          <span className="muted small">토큰 페이지에서도 누가 얼마를 가졌는지는 보이지 않아요</span>
+        </section>
+      </details>
+    </>
   );
 }
 
@@ -86,9 +101,9 @@ function Welcome() {
           <Icon name="shield" size={14} /> Zama FHE · Sepolia 테스트넷
         </span>
         <h2>
-          누가 얼마를 빌렸는지,
+          대출 금액은 암호화하고,
           <br />
-          <span className="grad-text">아무도 모르는 대출</span>
+          <span className="grad-text">결과는 내 지갑에서 확인</span>
         </h2>
         <p>
           금액은 내 브라우저에서 암호화돼서 보내지고, 컨트랙트는 암호를 풀지 않은 채 대출 한도를 계산해요. 결과는 나만
@@ -102,15 +117,15 @@ function Welcome() {
         </ol>
         <div className="row">
           {injected ? (
-            <button className="btn primary" onClick={() => connect.mutate({ connector: injected })}>
+            <button className="btn primary" disabled={connect.isPending} onClick={() => connect.mutate({ connector: injected })}>
               <Icon name="wallet" />
               {connect.isPending ? "연결 중…" : "지갑 연결하고 시작하기"}
             </button>
           ) : (
-            <p className="warn">브라우저 지갑이 없어요. MetaMask를 설치한 뒤 새로고침하세요.</p>
+            <p className="warn">브라우저 지갑을 찾지 못했어요. MetaMask가 설치된 브라우저에서 이 페이지를 열고 새로고침하세요.</p>
           )}
         </div>
-        {connect.error && <p className="error">{connect.error.message}</p>}
+        {connect.error && <p className="error" role="alert">지갑 연결이 완료되지 않았어요. 지갑 팝업을 확인한 뒤 다시 시도하세요.</p>}
       </div>
 
       <div className="preview" aria-label="다른 사람에게 보이는 내 포지션 예시">
@@ -156,6 +171,7 @@ function WrongNetwork() {
           {switchChain.isPending ? "전환 중…" : "Sepolia로 전환"}
         </button>
       </div>
+      {switchChain.isError && <p className="error" role="alert">자동 전환이 완료되지 않았어요. 지갑에서 Sepolia를 직접 선택해 주세요.</p>}
     </Notice>
   );
 }

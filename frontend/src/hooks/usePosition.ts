@@ -141,6 +141,10 @@ export function usePosition(addresses: ContractAddresses | undefined) {
     isLoading: reads.isLoading,
     readError: reads.error,
     refetch: reads.refetch,
+    retryReads: () => {
+      void reads.refetch();
+      if (hasPermit.data && inputs.length > 0) void decrypted.refetch();
+    },
     hasPermit: hasPermit.data === true,
     permitAddresses,
     grantPermit,

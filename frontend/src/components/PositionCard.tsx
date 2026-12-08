@@ -12,14 +12,14 @@ export function PositionCard({ position }: { position: Position }) {
   const locked = !hasPermit;
 
   return (
-    <section className="card">
+    <section className="card" id="my-position" aria-labelledby="position-title">
       <div className="card-head">
-        <h2>내 포지션</h2>
+        <h2 id="position-title">내 포지션</h2>
         <div className="head-actions">
           {hasPermit && position.isDecrypting && <span className="muted small">복호화 중…</span>}
-          <span className="pill" title="오라클 가격 (공개). 데모에서는 가격 하락을 재현할 수 있어요">
+          <span className="pill" title="공개 모의 오라클 가격">
             <TokenDot symbol="mETH" />
-            {position.price !== undefined ? position.price.toLocaleString("ko-KR") : "—"} mUSDC
+            1 mETH = {position.price !== undefined ? position.price.toLocaleString("ko-KR") : "—"} mUSDC
           </span>
         </div>
       </div>
@@ -32,11 +32,14 @@ export function PositionCard({ position }: { position: Position }) {
         </div>
       )}
 
+      {position.readError && (
+        <p className="warn" role="status">포지션을 새로 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>
+      )}
       <div className="overview">
         <dl className="stats">
           <Stat label="맡긴 담보" value={values.collateral} unit="mETH" locked={locked} />
           <Stat label="갚을 빚 (이자 포함)" value={values.debt} unit="mUSDC" locked={locked} emphasis />
-          <Stat label="대출 한도" value={values.limit} unit="mUSDC" hint="담보 × 가격 × 70%" locked={locked} />
+          <Stat label="대출 한도" value={values.limit} unit="mUSDC" hint="담보 가치의 70%" locked={locked} />
           <Stat label="더 빌릴 수 있는 금액" value={values.available} unit="mUSDC" locked={locked} />
         </dl>
 
@@ -52,7 +55,7 @@ export function PositionCard({ position }: { position: Position }) {
               onClick={() => grantPermit.mutate(permitAddresses)}
             >
               <Icon name="unlock" />
-              {grantPermit.isPending ? "지갑에서 서명해 주세요…" : "내 값 열어 보기"}
+              {grantPermit.isPending ? "지갑에서 서명해 주세요…" : "내 잔고·거래 결과 보기"}
             </button>
           </div>
         ) : (
@@ -85,7 +88,7 @@ export function PositionCard({ position }: { position: Position }) {
       {position.decryptError && <p className="error">복호화 실패: {position.decryptError.message}</p>}
 
       <button className={`link small${showOnChain ? " open" : ""}`} onClick={() => setShowOnChain((v) => !v)}>
-        <Icon name="chevron" size={14} /> 다른 사람에게는 이렇게 보여요 (온체인 값)
+        <Icon name="chevron" size={14} /> 공개 암호문·이자 지수 보기
       </button>
       {showOnChain && handles && (
         <div className="onchain">

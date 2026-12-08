@@ -1131,3 +1131,58 @@ a.btn {
   background: var(--surface-2);
   font-size: 0.9rem;
 }
+
+/* Lending workflow: make the next step visible without touching contract behavior. */
+.flow-guide { margin: 0 0 1.1rem; }
+.flow-guide p { margin: 0 0 .5rem; }
+#my-position { scroll-margin-top: 1rem; }
+.account-grid .help a { text-decoration: underline; }
+@media (max-width: 480px) {
+  .account-grid .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 1rem; }
+  .account-grid .tab { white-space: normal; }
+}
+
+/* Connected lending: show balances and actions together; fold only demo tools. */
+.lend-overview { display: grid; gap: 14px; margin: 0 0 18px; }
+.lend-guide-strip {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px 16px; border: 1px solid var(--border);
+  background: var(--surface); border-radius: 14px; padding: 12px 16px;
+}
+.lend-guide-strip h2 { margin: 0 0 3px; font-size: 1rem; }
+.lend-guide-strip p { margin: 0; color: var(--muted); font-size: .89rem; }
+.lending-grid { align-items: start; }
+.lend-panel { min-width: 0; border-radius: var(--radius); scroll-margin-top: 1rem; }
+.lend-panel:focus-visible { outline: 2px solid var(--violet-ink); outline-offset: 4px; }
+.tx-progress { display: grid; gap: 8px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 14px; padding: 12px; }
+.tx-progress p { margin: 0; }
+.tx-phases { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; gap: 6px 12px; }
+.tx-phases li { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .79rem; }
+.tx-phases li[aria-current="step"] { color: var(--violet-ink); font-weight: 750; }
+.tx-phases li[data-complete="true"] { color: inherit; }
+.tx-phase-number { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border: 1px solid var(--border); border-radius: 50%; }
+.tx-meter { width: 100%; height: .55rem; accent-color: var(--violet-ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lend-guide-strip > .lend-funding { flex: 1 0 100%; margin: 0; min-width: 0; }
+.lend-funding { background: var(--surface-2); padding: 14px 16px; border-radius: 13px; margin-top: 18px; }
+.lend-funding p { margin: .3rem 0 0; color: var(--muted); line-height: 1.55; }
+.lend-address-label { display: block; margin: 14px 0 6px; font-size: .84rem; font-weight: 700; }
+.lend-address-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.lend-address-row input {
+  flex: 1 1 14rem;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  font: .82rem ui-monospace, monospace;
+}
+.lend-disclosure { border: 1px solid var(--border); background: var(--surface); border-radius: 16px; margin: 0 0 12px; padding: 0 14px; }
+.lend-disclosure > summary { cursor: pointer; padding: 14px 4px; font-weight: 650; }
+.lend-disclosure > .card { margin: 0 0 12px; }
+@media (max-width: 560px) {
+  .lending-grid .tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-radius: 14px; }
+  .lending-grid .tab { white-space: normal; }
+}
