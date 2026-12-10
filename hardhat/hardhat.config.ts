@@ -13,6 +13,7 @@ import "./tasks/accounts";
 import "./tasks/frontend";
 import "./tasks/pool";
 import "./tasks/tokens";
+import "./tasks/tx";
 
 // Run 'npx hardhat vars setup' to see the list of variables that need to be set
 
