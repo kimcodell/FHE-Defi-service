@@ -85,7 +85,10 @@
     "chain": "hardhat node --network hardhat --no-deploy",
     "deploy:localhost": "hardhat deploy --network localhost",
     "deploy:sepolia": "hardhat deploy --network sepolia",
-    "verify:sepolia": "hardhat verify --network sepolia"
+    "verify:sepolia": "hardhat verify --network sepolia",
+    "local:node": "hardhat node --no-deploy",
+    "local:deploy": "hardhat deploy --network localhost && hardhat frontend:export --network localhost",
+    "local:bridge": "node scripts/local-fhe-bridge.mjs"
   },
   "overrides": {
     "ws@>=7.0.0 <7.5.10": ">=7.5.10",
