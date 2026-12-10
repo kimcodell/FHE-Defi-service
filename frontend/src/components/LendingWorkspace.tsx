@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import { CHAIN_LABEL } from "../config";
 import type { Position } from "../hooks/usePosition";
 import { getLendingStep } from "../lib/lendingStep";
 import { ActionsCard, type ActionsCardHandle } from "./ActionsCard";
@@ -75,7 +76,7 @@ export function LendingWorkspace({ position, onActivity }: {
             {step.kind === "fund" && fundingOpen && (
               <div className="lend-funding" id="funding-guide">
                 <strong>테스트 토큰 두 종류는 용도가 달라요.</strong>
-                <p>mETH는 담보용이에요. 팀 운영자에게 테스트 지갑 주소를 알려주고 mETH를 요청하세요. 거래 수수료에는 별도의 Sepolia ETH가 필요해요.</p>
+                <p>mETH는 담보용이에요. 팀 운영자에게 테스트 지갑 주소를 알려주고 mETH를 요청하세요. 거래 수수료에는 별도의 {CHAIN_LABEL} ETH가 필요해요.</p>
                 {position.user && (
                   <>
                     <label className="lend-address-label" htmlFor="lend-test-address">연결된 테스트 지갑 주소</label>

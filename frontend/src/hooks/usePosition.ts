@@ -1,9 +1,9 @@
-import { useDecryptValues, useGrantPermit, useHasPermit } from "@zama-fhe/react-sdk";
 import type { Address, Hex } from "viem";
 import { zeroAddress } from "viem";
 import { useConnection, useReadContracts } from "wagmi";
 
 import { type ContractAddresses, poolAbi, tokenAbi } from "../contracts";
+import { useDecryptValues, useGrantPermit, useHasPermit } from "../lib/fhe";
 import { ZERO_HANDLE } from "../lib/units";
 
 /** 컨트랙트와 같은 고정값: 대출 한도 70%, 청산 기준 80%, 이자 지수 2^40 */
@@ -12,13 +12,7 @@ export const LIQUIDATION_THRESHOLD_PCT = 80n;
 const INDEX_BITS = 40n;
 
 type HandleKey =
-  | "collateral"
-  | "scaledDebt"
-  | "lastBorrowed"
-  | "liquidatedDebt"
-  | "seizedCollateral"
-  | "methBalance"
-  | "musdcBalance";
+  "collateral" | "scaledDebt" | "lastBorrowed" | "liquidatedDebt" | "seizedCollateral" | "methBalance" | "musdcBalance";
 
 /** 건전성 단계: 빚 / 담보 가치 */
 export type Health = "none" | "safe" | "caution" | "danger";
@@ -107,8 +101,7 @@ export function usePosition(addresses: ContractAddresses | undefined) {
   const limit = collateralValue !== undefined ? (collateralValue * LTV_PCT) / 100n : undefined;
   const liquidationLine =
     collateralValue !== undefined ? (collateralValue * LIQUIDATION_THRESHOLD_PCT) / 100n : undefined;
-  const available =
-    limit !== undefined && debt !== undefined ? (limit > debt ? limit - debt : 0n) : undefined;
+  const available = limit !== undefined && debt !== undefined ? (limit > debt ? limit - debt : 0n) : undefined;
   /** 이 가격 아래로 내려가면 청산된다: 빚 = 담보 × 가격 × 80% */
   const liquidationPrice =
     debt !== undefined && collateral !== undefined && collateral > 0n && debt > 0n

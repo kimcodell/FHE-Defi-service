@@ -1,4 +1,3 @@
-import { sepolia } from "wagmi/chains";
 import { useConnect, useConnection, useConnectors, useSwitchChain } from "wagmi";
 
 import { LendingWorkspace } from "./components/LendingWorkspace";
@@ -9,6 +8,7 @@ import { LiquidationCheckCard } from "./components/LiquidationCheckCard";
 import { OraclePage } from "./components/OraclePage";
 import { getAddresses, type ContractAddresses } from "./contracts";
 import { usePosition, type Position } from "./hooks/usePosition";
+import { appChain, CHAIN_LABEL, EXPLORER_URL } from "./config";
 import { Icon, TokenDot } from "./components/Icon";
 import { addressUrl } from "./lib/explorer";
 import { useRoute } from "./lib/route";
@@ -31,13 +31,13 @@ function AppForAccount() {
       <Header route={route} />
       <main>
         {route === "oracle" ? (
-          <OraclePage addresses={getAddresses(chainId ?? sepolia.id)} position={position} />
+          <OraclePage addresses={getAddresses(chainId ?? appChain.id)} position={position} />
         ) : !isConnected ? (
           <Welcome />
-        ) : chainId !== sepolia.id ? (
+        ) : chainId !== appChain.id ? (
           <WrongNetwork />
         ) : !addresses ? (
-          <Notice title="아직 Sepolia에 배포되지 않았어요">
+          <Notice title={`아직 ${CHAIN_LABEL}에 배포되지 않았어요`}>
             <code>hardhat/</code>에서 <code>npx hardhat deploy --network sepolia</code> 후{" "}
             <code>npx hardhat frontend:export --network sepolia</code>를 실행하면 이 화면이 열립니다.
           </Notice>
@@ -66,6 +66,7 @@ function AccountDashboard({ addresses, position, activityLog }: {
       <details className="lend-disclosure">
         <summary>데모 도구 및 컨트랙트</summary>
         <LiquidationCheckCard position={position} onActivity={activityLog.add} />
+        {EXPLORER_URL && (
         <section className="contracts">
         <span className="muted small">컨트랙트 (Etherscan)</span>
         {(
@@ -85,6 +86,7 @@ function AccountDashboard({ addresses, position, activityLog }: {
         )}
           <span className="muted small">토큰 페이지에서도 누가 얼마를 가졌는지는 보이지 않아요</span>
         </section>
+        )}
       </details>
     </>
   );
@@ -98,7 +100,7 @@ function Welcome() {
     <section className="hero">
       <div className="hero-copy">
         <span className="eyebrow">
-          <Icon name="shield" size={14} /> Zama FHE · Sepolia 테스트넷
+          <Icon name="shield" size={14} /> Zama FHE · {CHAIN_LABEL}
         </span>
         <h2>
           대출 금액은 암호화하고,
@@ -160,18 +162,18 @@ function Welcome() {
 function WrongNetwork() {
   const switchChain = useSwitchChain();
   return (
-    <Notice title="Sepolia 테스트넷으로 바꿔 주세요">
-      이 서비스는 Sepolia(테스트넷)에서만 동작해요.
+    <Notice title={`${CHAIN_LABEL} 네트워크로 바꿔 주세요`}>
+      이 화면은 {CHAIN_LABEL} 네트워크에서만 동작해요.
       <div className="row">
         <button
           className="btn primary"
           disabled={switchChain.isPending}
-          onClick={() => switchChain.mutate({ chainId: sepolia.id })}
+          onClick={() => switchChain.mutate({ chainId: appChain.id })}
         >
-          {switchChain.isPending ? "전환 중…" : "Sepolia로 전환"}
+          {switchChain.isPending ? "전환 중…" : `${CHAIN_LABEL}로 전환`}
         </button>
       </div>
-      {switchChain.isError && <p className="error" role="alert">자동 전환이 완료되지 않았어요. 지갑에서 Sepolia를 직접 선택해 주세요.</p>}
+      {switchChain.isError && <p className="error" role="alert">자동 전환이 완료되지 않았어요. 지갑에서 {CHAIN_LABEL} 네트워크를 직접 선택해 주세요.</p>}
     </Notice>
   );
 }

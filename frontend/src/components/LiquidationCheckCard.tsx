@@ -6,6 +6,7 @@ import { waitForTransactionReceipt } from "wagmi/actions";
 
 import { poolAbi } from "../contracts";
 import type { Position } from "../hooks/usePosition";
+import { EXPLORER_URL } from "../config";
 import { txUrl } from "../lib/explorer";
 import { shortHex } from "../lib/units";
 import type { Activity } from "./ActivityCard";
@@ -102,9 +103,11 @@ export function LiquidationCheckCard({
           <p className="muted small">
             청산됐는지는 블록체인에 남지 않아요. 각 주인이 자기 화면에서만 확인할 수 있어요.
           </p>
-          <a className="btn ghost small" href={txUrl(result.hash)} target="_blank" rel="noreferrer">
-            Etherscan에서 이 거래 확인 <Icon name="external" size={12} />
-          </a>
+          {EXPLORER_URL && (
+            <a className="btn ghost small" href={txUrl(result.hash)} target="_blank" rel="noreferrer">
+              Etherscan에서 이 거래 확인 <Icon name="external" size={12} />
+            </a>
+          )}
         </div>
       )}
       {error && <p className="error">{error}</p>}

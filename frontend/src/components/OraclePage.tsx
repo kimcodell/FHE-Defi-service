@@ -2,9 +2,9 @@ import { useState } from "react";
 import type { Hex } from "viem";
 import { BaseError, zeroAddress } from "viem";
 import { useConfig, useConnection, useReadContracts, useWriteContract } from "wagmi";
-import { sepolia } from "wagmi/chains";
 import { waitForTransactionReceipt } from "wagmi/actions";
 
+import { appChain, CHAIN_LABEL, EXPLORER_URL } from "../config";
 import { type ContractAddresses, oracleAbi } from "../contracts";
 import { LIQUIDATION_THRESHOLD_PCT, LTV_PCT, type Position } from "../hooks/usePosition";
 import { addressUrl, txUrl } from "../lib/explorer";
@@ -30,9 +30,9 @@ export function OraclePage({ addresses, position }: { addresses: ContractAddress
   const reads = useReadContracts({
     allowFailure: true,
     contracts: [
-      { address: oracle ?? zeroAddress, abi: oracleAbi, functionName: "price", chainId: sepolia.id },
-      { address: oracle ?? zeroAddress, abi: oracleAbi, functionName: "owner", chainId: sepolia.id },
-      { address: oracle ?? zeroAddress, abi: oracleAbi, functionName: "MAX_PRICE", chainId: sepolia.id },
+      { address: oracle ?? zeroAddress, abi: oracleAbi, functionName: "price", chainId: appChain.id },
+      { address: oracle ?? zeroAddress, abi: oracleAbi, functionName: "owner", chainId: appChain.id },
+      { address: oracle ?? zeroAddress, abi: oracleAbi, functionName: "MAX_PRICE", chainId: appChain.id },
     ],
     query: { enabled: Boolean(oracle), refetchInterval: 12_000 },
   });
@@ -50,7 +50,9 @@ export function OraclePage({ addresses, position }: { addresses: ContractAddress
     return (
       <section className="card notice">
         <h2>가격 오라클이 없어요</h2>
-        <p className="muted">이 네트워크의 배포 정보에 오라클 주소가 없어요. Sepolia에 연결했는지 확인해 주세요.</p>
+        <p className="muted">
+          이 네트워크의 배포 정보에 오라클 주소가 없어요. {CHAIN_LABEL}에 연결했는지 확인해 주세요.
+        </p>
       </section>
     );
   }
@@ -82,7 +84,7 @@ export function OraclePage({ addresses, position }: { addresses: ContractAddress
         abi: oracleAbi,
         functionName: "setPrice",
         args: [next],
-        chainId: sepolia.id,
+        chainId: appChain.id,
       });
       const receipt = await waitForTransactionReceipt(config, { hash });
       if (receipt.status !== "success") throw new Error("트랜잭션이 실패했어요 (reverted)");
@@ -98,8 +100,8 @@ export function OraclePage({ addresses, position }: { addresses: ContractAddress
 
   const blocker = !isConnected
     ? "지갑을 연결하면 바꿀 수 있어요."
-    : chainId !== sepolia.id
-      ? "Sepolia 테스트넷으로 바꿔 주세요."
+    : chainId !== appChain.id
+      ? `${CHAIN_LABEL} 네트워크로 바꿔 주세요.`
       : !isOwner
         ? "오라클 소유자 지갑만 가격을 바꿀 수 있어요. 지금 연결된 지갑은 소유자가 아니에요."
         : undefined;
@@ -214,9 +216,11 @@ export function OraclePage({ addresses, position }: { addresses: ContractAddress
             <p className="badge good">
               가격 변경 완료 · {lastTx.from.toLocaleString("ko-KR")} → {lastTx.to.toLocaleString("ko-KR")}
             </p>
-            <a className="btn ghost small" href={txUrl(lastTx.hash)} target="_blank" rel="noreferrer">
-              Etherscan에서 이 거래 확인 <Icon name="external" size={12} />
-            </a>
+            {EXPLORER_URL && (
+              <a className="btn ghost small" href={txUrl(lastTx.hash)} target="_blank" rel="noreferrer">
+                Etherscan에서 이 거래 확인 <Icon name="external" size={12} />
+              </a>
+            )}
           </div>
         )}
         {error && <p className="error">{error}</p>}

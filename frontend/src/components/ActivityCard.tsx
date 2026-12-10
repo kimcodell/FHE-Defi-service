@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 
+import { EXPLORER_URL } from "../config";
 import { txUrl } from "../lib/explorer";
 import { shortHex } from "../lib/units";
 import { Icon } from "./Icon";
@@ -78,9 +79,11 @@ export function ActivityCard({ activities, onClear }: { activities: Activity[]; 
                       <span className="mono muted" title={a.hash}>
                         {shortHex(a.hash)}
                       </span>
-                      <a className="btn ghost small" href={txUrl(a.hash)} target="_blank" rel="noreferrer">
-                        Etherscan <Icon name="external" size={12} />
-                      </a>
+                      {EXPLORER_URL && (
+                        <a className="btn ghost small" href={txUrl(a.hash)} target="_blank" rel="noreferrer">
+                          Etherscan <Icon name="external" size={12} />
+                        </a>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -89,7 +92,7 @@ export function ActivityCard({ activities, onClear }: { activities: Activity[]; 
           </table>
         </div>
       )}
-      {activities.length > 0 && (
+      {EXPLORER_URL && activities.length > 0 && (
         <p className="muted small">
           Etherscan에서 거래를 열면 일반 토큰 거래에 있는 "Tokens Transferred"(토큰 전송 금액) 항목이 아예 없어요. Logs
           탭에는 FheMul·FheLe·FheIfThenElse 같은 <strong>연산 이름</strong>과 암호문 핸들만 보이고 금액은 없어요. 일반

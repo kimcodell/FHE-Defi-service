@@ -14,9 +14,14 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <ZamaProvider config={zamaConfig}>
+        {/* 로컬 모드는 Zama SDK 없이 로컬 FHE 브리지를 쓴다 (src/lib/localFhe.ts) */}
+        {zamaConfig ? (
+          <ZamaProvider config={zamaConfig}>
+            <App />
+          </ZamaProvider>
+        ) : (
           <App />
-        </ZamaProvider>
+        )}
       </QueryClientProvider>
     </WagmiProvider>
   </StrictMode>,

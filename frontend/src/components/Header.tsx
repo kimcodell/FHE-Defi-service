@@ -1,6 +1,6 @@
 import { useConnect, useConnection, useConnectors, useDisconnect } from "wagmi";
-import { sepolia } from "wagmi/chains";
 
+import { appChain, CHAIN_LABEL } from "../config";
 import { addressUrl } from "../lib/explorer";
 import { shortHex } from "../lib/units";
 import { type Route, routeHref } from "../lib/route";
@@ -40,7 +40,7 @@ export function Header({ route }: { route: Route }) {
 
       {isConnected && address ? (
         <div className="wallet">
-          {chainId === sepolia.id && <span className="pill net">Sepolia</span>}
+          {chainId === appChain.id && <span className="pill net">{CHAIN_LABEL}</span>}
           <a
             className="pill mono"
             href={addressUrl(address)}

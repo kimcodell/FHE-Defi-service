@@ -1,4 +1,3 @@
-import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Address, Hex } from "viem";
 import { BaseError } from "viem";
@@ -7,8 +6,10 @@ import { waitForTransactionReceipt } from "wagmi/actions";
 
 import { poolAbi, tokenAbi } from "../contracts";
 import type { Position } from "../hooks/usePosition";
+import { EXPLORER_URL } from "../config";
 import { txUrl } from "../lib/explorer";
 import type { LendingAction } from "../lib/lendingStep";
+import { useEncrypt } from "../lib/fhe";
 import { formatAmount, parseAmount, shortHex } from "../lib/units";
 import type { Activity } from "./ActivityCard";
 import { Icon, TokenDot } from "./Icon";
@@ -86,7 +87,7 @@ export function ActionsCard({ position, onActivity, onShowPosition, ref }: {
   const [error, setError] = useState<string>();
   const [lastTx, setLastTx] = useState<{ hash: Hex; handle?: Hex; borrowBefore?: Hex; isBorrow?: boolean }>();
 
-  const sdk = useZamaSDK();
+  const encrypt = useEncrypt();
   const config = useConfig();
   const write = useWriteContract();
 
@@ -188,7 +189,7 @@ export function ActionsCard({ position, onActivity, onShowPosition, ref }: {
     const confirmed = await run(
       async (advance) => {
         // 1. 금액을 (대출 풀, 내 주소)에 묶인 암호문으로 만든다 — 평문은 브라우저 밖으로 나가지 않는다
-        const { encryptedValues, inputProof } = await sdk.encrypt({
+        const { encryptedValues, inputProof } = await encrypt({
           values: [{ type: "euint64", value: parsed.value }],
           contractAddress: pool,
           userAddress: user,
@@ -393,9 +394,11 @@ export function ActionsCard({ position, onActivity, onShowPosition, ref }: {
           )}
           {lastTx && (
             <div className="explorer-box">
-              <a className="btn ghost small" href={txUrl(lastTx.hash)} target="_blank" rel="noreferrer">
-                Etherscan에서 이 거래 확인 <Icon name="external" size={12} />
-              </a>
+              {EXPLORER_URL && (
+                <a className="btn ghost small" href={txUrl(lastTx.hash)} target="_blank" rel="noreferrer">
+                  Etherscan에서 이 거래 확인 <Icon name="external" size={12} />
+                </a>
+              )}
               {lastTx.handle && (
                 <p className="muted small">
                   블록체인에는 금액 대신 이 암호문만 기록됐어요:{" "}
@@ -409,7 +412,7 @@ export function ActionsCard({ position, onActivity, onShowPosition, ref }: {
       {step === "error" && error && (
         <div className="error" role="alert">
           <p>{lastTx ? "거래가 제출됐지만 성공을 확인하지 못했어요. 다시 요청하기 전에 거래 상태를 확인하세요." : failedPhase === "encrypting" ? "브라우저 암호화를 완료하지 못했어요. 네트워크를 확인한 뒤 다시 시도하세요. 지갑으로 거래를 보내지는 않았어요." : "요청을 완료하지 못했어요. 지갑 상태를 확인한 뒤 다시 시도하세요."}</p>
-          {lastTx && <a href={txUrl(lastTx.hash)} target="_blank" rel="noreferrer">Etherscan에서 상태 확인</a>}
+          {lastTx && EXPLORER_URL && <a href={txUrl(lastTx.hash)} target="_blank" rel="noreferrer">Etherscan에서 상태 확인</a>}
           <details><summary>오류 상세</summary>{error}</details>
         </div>
       )}
