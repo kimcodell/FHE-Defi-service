@@ -28,7 +28,7 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { sepolia } from "viem/chains";
+import { hardhat, sepolia } from "viem/chains";
 
 const poolAbi = [
   { type: "function", name: "poke", stateMutability: "nonpayable", inputs: [{ name: "count", type: "uint256" }], outputs: [] },
@@ -51,7 +51,19 @@ const args = new Set(process.argv.slice(2));
 const ONCE = args.has("--once");
 const DRY_RUN = args.has("--dry-run");
 
-const RPC_URL = process.env.RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
+/**
+ * CHAIN=local: 노트북의 Hardhat 체인(`npx hardhat node`)에서 돈다 (Zama 서버 없이 시연할 때).
+ * 이때는 개인키를 쓰지 않고, Hardhat 노드가 서명해 주는 공개 테스트 계정 #2로 보낸다.
+ */
+const LOCAL = process.env.CHAIN === "local";
+const CHAIN = LOCAL ? hardhat : sepolia;
+/** Hardhat 기본 테스트 계정 #2 (노드가 잠금 해제해 둔 계정, 로컬 전용) */
+const LOCAL_KEEPER_ADDRESS: Address = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";
+const txLink = (hash: string) => (LOCAL ? hash : `https://sepolia.etherscan.io/tx/${hash}`);
+
+const RPC_URL = LOCAL
+  ? process.env.LOCAL_RPC_URL || "http://127.0.0.1:8545"
+  : process.env.RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
 const PRICE_POLL_SECONDS = intEnv("PRICE_POLL_SECONDS", 60, 5, 3_600);
 const DROP_TRIGGER_BPS = BigInt(intEnv("DROP_TRIGGER_BPS", 200, 1, 5_000)); // 200 = 2%
 const HEARTBEAT_HOURS = intEnv("HEARTBEAT_HOURS", 24, 1, 168);
@@ -74,7 +86,7 @@ function intEnv(name: string, fallback: number, min: number, max: number): numbe
 }
 
 function resolvePoolAddress(): Address {
-  const fromEnv = process.env.POOL_ADDRESS;
+  const fromEnv = LOCAL ? undefined : process.env.POOL_ADDRESS;
   if (fromEnv) {
     if (!isAddress(fromEnv)) fail(`POOL_ADDRESS가 주소 형식이 아닙니다: ${fromEnv}`);
     return fromEnv;
@@ -82,13 +94,14 @@ function resolvePoolAddress(): Address {
   const deployments = fileURLToPath(new URL("../../frontend/src/contracts/deployments.json", import.meta.url));
   if (existsSync(deployments)) {
     const json = JSON.parse(readFileSync(deployments, "utf8")) as Record<string, Record<string, string>>;
-    const address = json[String(sepolia.id)]?.PrivateLendingPool;
+    const address = json[String(CHAIN.id)]?.PrivateLendingPool;
     if (address && isAddress(address)) return address;
   }
   fail("대출 풀 주소를 찾지 못했습니다. .env에 POOL_ADDRESS를 설정하세요.");
 }
 
 function loadAccount() {
+  if (LOCAL) return undefined;
   const raw = process.env.KEEPER_PRIVATE_KEY?.trim();
   if (!raw) {
     if (DRY_RUN) return undefined;
@@ -105,11 +118,15 @@ function loadAccount() {
 
 const account = loadAccount();
 // 드라이런에 개인키가 없으면 아무 주소로 시뮬레이션한다 (eth_call이라 서명이 필요 없다).
-const caller: Address = account?.address ?? "0x000000000000000000000000000000000000dEaD";
+const caller: Address = LOCAL ? LOCAL_KEEPER_ADDRESS : (account?.address ?? "0x000000000000000000000000000000000000dEaD");
 
 const transport = http(RPC_URL);
-const publicClient = createPublicClient({ chain: sepolia, transport });
-const walletClient = account ? createWalletClient({ account, chain: sepolia, transport }) : undefined;
+const publicClient = createPublicClient({ chain: CHAIN, transport });
+const walletClient = LOCAL
+  ? createWalletClient({ account: LOCAL_KEEPER_ADDRESS, chain: CHAIN, transport })
+  : account
+    ? createWalletClient({ account, chain: CHAIN, transport })
+    : undefined;
 
 const log = (msg: string) => console.log(`[${new Date().toISOString()}] ${msg}`);
 const pct = (bps: bigint) => `${(Number(bps) / 100).toFixed(2)}%`;
@@ -152,7 +169,7 @@ async function poke(count: bigint) {
   const hash = await walletClient!.writeContract(request);
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error(`poke 트랜잭션 실패: ${hash}`);
-  log(`  poke(${count}) 완료 · 가스 ${receipt.gasUsed} · https://sepolia.etherscan.io/tx/${hash}`);
+  log(`  poke(${count}) 완료 · 가스 ${receipt.gasUsed} · ${txLink(hash)}`);
 }
 
 /** 모든 포지션을 한 번씩 점검한다. 시작 시점의 가격을 돌려준다 (다음 기준 가격). */
@@ -208,7 +225,7 @@ async function checkBalance() {
 // ---------------------------------------------------------------------------
 
 log(
-  `청산 점검 봇 시작 · 풀 ${POOL} · 봇 지갑 ${account ? account.address : "(없음, 드라이런)"}` +
+  `청산 점검 봇 시작${LOCAL ? " (로컬 Hardhat)" : ""} · 풀 ${POOL} · 봇 지갑 ${LOCAL ? LOCAL_KEEPER_ADDRESS : account ? account.address : "(없음, 드라이런)"}` +
     (ONCE || DRY_RUN
       ? ` · 한 바퀴만${DRY_RUN ? " (드라이런)" : ""}`
       : ` · 가격 확인 ${PRICE_POLL_SECONDS}초마다 · 하락 ${pct(DROP_TRIGGER_BPS)} 이상이면 한 바퀴 · ${HEARTBEAT_HOURS}시간마다 정기 한 바퀴`),

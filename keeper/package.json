@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node src/keeper.ts",
+    "start:local": "CHAIN=local node src/keeper.ts",
     "once": "node src/keeper.ts --once",
     "dry-run": "node src/keeper.ts --once --dry-run"
   },
